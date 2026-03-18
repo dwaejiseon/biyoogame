@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>지선쌤의 외계 요원 식별 장치</title>
+    <style>
+        body { 
+            background: #0b0d17 url('https://www.transparenttextures.com/patterns/stardust.png'); 
+            color: white; font-family: 'Malgun Gothic', sans-serif; text-align: center; margin: 0;
+            overflow-x: hidden;
+        }
+        .stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%); }
+        .container { 
+            max-width: 600px; margin: 50px auto; background: rgba(255, 255, 255, 0.1); 
+            padding: 30px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px); box-shadow: 0 0 20px rgba(0, 150, 255, 0.5);
+        }
+        h1 { color: #4fd1ff; text-shadow: 0 0 10px #4fd1ff; font-size: 28px; }
+        .setup-section textarea { 
+            width: 90%; height: 100px; background: rgba(0, 0, 0, 0.3); color: white;
+            border: 1px solid #4fd1ff; border-radius: 10px; padding: 10px; margin-bottom: 10px; resize: none;
+        }
+        .setup-section input {
+            width: 50px; background: rgba(0, 0, 0, 0.3); color: white; border: 1px solid #4fd1ff;
+            padding: 5px; border-radius: 5px; text-align: center; margin-bottom: 10px;
+        }
+        button { 
+            padding: 12px 25px; background: #4fd1ff; color: #0b0d17; border: none; 
+            border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; margin: 5px;
+        }
+        button:hover { background: #fff; transform: scale(1.05); }
+        .card { 
+            width: 100%; height: 150px; background: rgba(255, 255, 255, 0.05); 
+            border: 2px dashed #4fd1ff; border-radius: 15px; margin: 20px 0; 
+            display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer;
+        }
+        #word-box { font-size: 32px; font-weight: bold; color: #ffeb3b; display: none; margin: 20px 0; text-shadow: 0 0 15px #ffeb3b; }
+        .liar-reveal { color: #ff4d4d; font-size: 26px; font-weight: bold; margin-top: 20px; display: none; padding: 15px; border: 2px solid #ff4d4d; border-radius: 10px; animation: blink 1s infinite; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="stars"></div>
+<div class="container">
+    <h1>🛰️ 지선쌤의 외계 요원 식별 장치</h1>
+    
+    <div class="setup-section" id="setup">
+        <p>🚀 참여 인원: <input type="number" id="player-count" value="6" min="3"> 명</p>
+        <p>단어들을 쉼표(,)로 구분해 입력하세요.</p>
+        <textarea id="word-list">선생님, 국어, 급식, 시험, 쉬는 시간, 교무실, 방학, 칠판, 책상, 교과서, 연필, 지우개, 교복, 월요일</textarea><br>
+        <button onclick="initGame()">우주 신호 생성</button>
+    </div>
+
+    <div id="game-play" style="display:none;">
+        <p id="player-indicator">📡 <span id="p-num">1</span>번 요원 주파수 확인 중...</p>
+        <div class="card" id="card" onclick="showWord()">데이터 수신 (탭해서 확인)</div>
+        <div id="word-box">내용 확인 완료</div>
+        <button id="next-btn" onclick="nextTurn()" style="display:none;">수신 완료 (다음 요원)</button>
+        
+        <div id="final-area" style="display:none;">
+            <h2>🚀 교신을 시작하라!</h2>
+            <p>"비유를 사용하지 않으면 즉시 검거됩니다."<br><br>⚠️ 직유법, 은유법, 의인법을 번갈아 가며 사용하세요. ⚠️</p>
+            <button id="reveal-btn" onclick="revealLiar()" style="background:#ff4d4d; color:white;">외계 요원 정체 밝히기 👽</button>
+            <div id="liar-msg" class="liar-reveal"></div>
+            <br><br>
+            <button onclick="location.reload()">새 주파수 맞추기</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let players = [];
+    let currentIndex = 0;
+    let liarNumber = 0; 
+    let totalPlayers = 0;
+
+    function initGame() {
+        const input = document.getElementById('word-list').value;
+        const countInput = document.getElementById('player-count').value;
+        
+        if(!input) return alert("단어를 입력해주세요!");
+        totalPlayers = parseInt(countInput);
+
+        const words = input.split(',').map(w => w.trim()).filter(w => w !== "");
+        const selectedTopic = words[Math.floor(Math.random() * words.length)];
+
+        players = [];
+        for(let i=0; i<totalPlayers; i++) {
+            players.push({ id: i + 1, word: "제시어: " + selectedTopic, isLiar: false });
+        }
+        
+        let randomIdx = Math.floor(Math.random() * totalPlayers);
+        players[randomIdx].word = "⚠️ 당신은 [외계 요원] 입니다!";
+        players[randomIdx].isLiar = true;
+        liarNumber = players[randomIdx].id;
+
+        document.getElementById('setup').style.display = 'none';
+        document.getElementById('game-play').style.display = 'block';
+    }
+
+    function showWord() {
+        document.getElementById('word-box').innerText = players[currentIndex].word;
+        document.getElementById('word-box').style.display = 'block';
+        document.getElementById('card').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'inline-block';
+    }
+
+    function nextTurn() {
+        currentIndex++;
+        if(currentIndex < totalPlayers) {
+            document.getElementById('p-num').innerText = currentIndex + 1;
+            document.getElementById('word-box').style.display = 'none';
+            document.getElementById('card').style.display = 'flex';
+            document.getElementById('next-btn').style.display = 'none';
+        } else {
+            document.getElementById('player-indicator').style.display = 'none';
+            document.getElementById('card').style.display = 'none';
+            document.getElementById('word-box').style.display = 'none';
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('final-area').style.display = 'block';
+        }
+    }
+
+    function revealLiar() {
+        const msg = document.getElementById('liar-msg');
+        msg.innerText = liarNumber + "번 요원이 외계 요원이었습니다! 👽";
+        msg.style.display = 'block';
+        document.getElementById('reveal-btn').style.display = 'none';
+    }
+</script>
+</body>
+</html>
